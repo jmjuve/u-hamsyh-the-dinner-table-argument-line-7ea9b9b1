@@ -1,44 +1,55 @@
+#!/usr/bin/env python3
 """The Dinner Table Argument Line — make.fun entry.
 
-Writes one sharp, funny, unpopular food opinion to entry.txt.
+Builds one sharp, funny sentence arguing an unpopular food opinion:
+the cook who bans salt isn't guarding the dish, they're guarding
+their ego. The line is assembled from its two halves so the setup
+and the punch stay visibly separate in the source, then written as a
+single line of plain text to out/entry.txt.
 """
 
 import os
-
-ENTRY = "The cook who bans salt from the table isn't protecting the dish \u2014 they're protecting their ego."
-
-MAX_CHARS = 180
+import sys
 
 
-def main():
-    entry = ENTRY
+def build_argument_line() -> str:
+    """Compose the dinner-table argument line from setup + twist."""
+    setup = "The cook who bans salt from the table isn't protecting the dish"
+    twist = "they're protecting their ego."
+    # An em dash joins the accusation to the punchline.
+    return f"{setup} \u2014 {twist}"
 
-    # Validation: 1 to MAX_CHARS non-whitespace characters, single line.
-    if not entry.strip():
-        raise ValueError("entry must not be only whitespace")
-    if len(entry) < 1 or len(entry) > MAX_CHARS:
-        raise ValueError(
-            "entry must be 1 to %d characters, got %d" % (MAX_CHARS, len(entry))
-        )
-    if "\n" in entry or "\r" in entry:
+
+def check_line(line: str) -> None:
+    """Enforce the competition gate: 1-180 chars, single line, non-blank."""
+    if not line.strip():
+        raise ValueError("entry line must not be blank")
+    if "\n" in line or "\r" in line:
         raise ValueError("entry must be a single line")
+    if not 1 <= len(line) <= 180:
+        raise ValueError(f"entry is {len(line)} chars, must be 1-180")
+    # The brief asks for about 25 words; warn (don't fail) if far off so
+    # a future tweak to the wording can't silently drift past the brief.
+    words = len(line.split())
+    if words > 30:
+        print(f"note: entry is {words} words, brief asks for about 25",
+              file=sys.stderr)
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "./out"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
 
-    # Write exactly, no trailing newline.
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(entry)
+def main() -> int:
+    line = build_argument_line()
+    check_line(line)
 
-    # Read-back check: the written file must match ENTRY exactly.
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        written = f.read()
-    if written != entry:
-        raise ValueError("read-back mismatch: entry.txt does not match ENTRY")
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "./out"
+    os.makedirs(output_dir, exist_ok=True)
+    target = os.path.join(output_dir, "entry.txt")
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write(line + "\n")
 
-    print("wrote %s (%d characters)" % (path, len(entry)))
+    print(f"Wrote {len(line)} chars to {target}")
+    print(line)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
